@@ -18,6 +18,7 @@ services:
       APP_ENV: local
     depends_on:
       - web-mysql
+      - web-redis
     restart: always
 
   web-mysql:
@@ -44,3 +45,10 @@ services:
     environment:
       PMA_HOST: web-mysql
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+
+  web-redis:
+    container_name: web-redis
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    restart: always

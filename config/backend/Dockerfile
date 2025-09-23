@@ -3,6 +3,7 @@ FROM php:8.3.9-apache
 # Declare composer version
 ENV COMPOSER_VERSION=2.7.7
 
+# Install system packages & PHP extensions
 RUN apt-get update \
     && apt-get install -y \
         curl \
@@ -16,6 +17,8 @@ RUN apt-get update \
         libexif-dev \
         gnupg \
         tzdata \
+        libssl-dev \
+        pkg-config \
     && docker-php-ext-install \
         bcmath \
         gd \
@@ -25,22 +28,35 @@ RUN apt-get update \
         exif \
         pdo_mysql \
         mysqli \
-        && docker-php-ext-enable pdo_mysql mysqli
+    && docker-php-ext-enable pdo_mysql mysqli
 
+# Install and enable Xdebug
 RUN pecl install xdebug \
     && docker-php-ext-enable xdebug
 
-ENV APACHE_DOCUMENT_ROOT /var/www/html
+# Install and enable Redis extension
+RUN pecl install redis \
+    && docker-php-ext-enable redis
 
+# Apache document root
+ENV APACHE_DOCUMENT_ROOT /var/www/html
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf
 
 # Install Composer with specified version
-RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer --version=$COMPOSER_VERSION
+RUN curl -sS https://getcomposer.org/installer | php -- \
+    --install-dir=/usr/local/bin \
+    --filename=composer \
+    --version=$COMPOSER_VERSION
 
+# Enable Apache modules
 RUN a2enmod rewrite
 
+# Create app user
 RUN useradd -ms /bin/bash -u 1000 app
 
-#COPY start /usr/local/bin/
+# Switch to non-root user if needed
+# USER app
 
-#CMD [ "start" ]
+# Copy startup script if you have one
+# COPY start /usr/local/bin/
+# CMD [ "start" ]
